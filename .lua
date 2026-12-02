@@ -1,12 +1,7 @@
 
---[[
-    HoangNamCuToHub v6 - PS99 Edition
-    PC + Mobile
-    Pet Speed Controller UI
-    Multiple Tap Configuration
-    AFK Warning
-    Full Cleanup
-]]
+-- HoangNamCuToHub v6.1
+-- Delta Android GUI Fix
+-- PS99 Edition
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -15,29 +10,43 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Cleanup previous version
+-- Remove old GUI
 local old = playerGui:FindFirstChild("HoangNamCuToHubV6")
 if old then old:Destroy() end
 
-local State = {
-    Running = true,
-    PetSpeed = 75,
-    PetMonitor = false,
-    MultipleTap = false,
-    TapCount = 1,
-    AFKWarning = false,
-    LastInput = os.clock()
-}
+local running = true
+local connections = {}
 
-local Connections = {}
-
-local function Connect(signal, callback)
+local function connect(signal, callback)
     local c = signal:Connect(callback)
-    table.insert(Connections, c)
+    table.insert(connections,c)
     return c
 end
 
-local function New(class, props, parent)
+local function cleanup()
+    if not running then return end
+    running = false
+
+    for _,c in ipairs(connections) do
+        pcall(function() c:Disconnect() end)
+    end
+
+    table.clear(connections)
+
+    if GUI then
+        GUI:Destroy()
+    end
+end
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "HoangNamCuToHubV6"
+GUI.ResetOnSpawn = false
+GUI.IgnoreGuiInset = true
+GUI.DisplayOrder = 999
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+GUI.Parent = playerGui
+
+local function create(class, props, parent)
     local obj = Instance.new(class)
     for k,v in pairs(props) do
         obj[k] = v
@@ -46,436 +55,370 @@ local function New(class, props, parent)
     return obj
 end
 
-local function Round(obj, radius)
+local function corner(obj, radius)
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
+    c.CornerRadius = UDim.new(0,radius)
     c.Parent = obj
 end
 
-local function Cleanup()
-    if not State.Running then return end
-    State.Running = false
+local purple = Color3.fromRGB(125,75,255)
+local dark = Color3.fromRGB(22,17,45)
+local panel = Color3.fromRGB(42,32,76)
+local white = Color3.fromRGB(255,255,255)
+local green = Color3.fromRGB(60,220,140)
 
-    for _, c in ipairs(Connections) do
-        pcall(function()
-            c:Disconnect()
-        end)
-    end
-
-    table.clear(Connections)
-
-    local gui = playerGui:FindFirstChild("HoangNamCuToHubV6")
-    if gui then gui:Destroy() end
-end
-
-local GUI = New("ScreenGui", {
-    Name = "HoangNamCuToHubV6",
-    ResetOnSpawn = false,
-    DisplayOrder = 999,
-}, playerGui)
-
-local Colors = {
-    Background = Color3.fromRGB(20,16,42),
-    Panel = Color3.fromRGB(39,31,72),
-    Purple = Color3.fromRGB(135,90,255),
-    White = Color3.fromRGB(255,255,255),
-    Green = Color3.fromRGB(65,220,145),
-    Red = Color3.fromRGB(245,75,95),
-    Gray = Color3.fromRGB(110,100,140)
-}
-
--- MAIN WINDOW
-local Main = New("Frame", {
-    Size = UDim2.fromOffset(410,520),
-    Position = UDim2.new(.5,-205,.5,-260),
-    BackgroundColor3 = Colors.Background,
+-- MAIN
+local main = create("Frame",{
+    Name = "Main",
+    Size = UDim2.fromOffset(350,460),
+    Position = UDim2.new(.5,-175,.5,-230),
+    BackgroundColor3 = dark,
     BorderSizePixel = 0,
     Active = true,
-}, GUI)
+    Visible = true,
+    ZIndex = 2
+},GUI)
+corner(main,16)
 
-Round(Main,18)
-
-local Border = New("UIStroke", {
-    Color = Colors.Purple,
-    Thickness = 2
-},Main)
-
--- Responsive scale
-local Scale = New("UIScale", {}, Main)
-
-local function UpdateScale()
-    local camera = workspace.CurrentCamera
-    if not camera then return end
-
-    local size = camera.ViewportSize
-    Scale.Scale = math.min(1, size.X/440, size.Y/550)
-end
-
-UpdateScale()
-
-if workspace.CurrentCamera then
-    Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), UpdateScale)
-end
+local stroke = Instance.new("UIStroke")
+stroke.Color = purple
+stroke.Thickness = 2
+stroke.Parent = main
 
 -- HEADER
-local Header = New("Frame", {
-    Size = UDim2.new(1,0,0,68),
-    BackgroundColor3 = Color3.fromRGB(57,39,110),
-    BorderSizePixel = 0
-},Main)
+local header = create("Frame",{
+    Size = UDim2.new(1,0,0,62),
+    BackgroundColor3 = Color3.fromRGB(60,40,115),
+    BorderSizePixel = 0,
+    ZIndex = 3
+},main)
+corner(header,16)
 
-Round(Header,18)
-
-New("TextLabel", {
-    Size = UDim2.new(1,-100,0,35),
-    Position = UDim2.fromOffset(15,5),
+create("TextLabel",{
+    Size = UDim2.new(1,-100,0,32),
+    Position = UDim2.fromOffset(12,5),
     BackgroundTransparency = 1,
     Text = "HoangNamCuToHub",
-    TextColor3 = Colors.White,
+    TextColor3 = white,
     Font = Enum.Font.GothamBlack,
-    TextSize = 20,
-    TextXAlignment = Enum.TextXAlignment.Left
-},Header)
+    TextSize = 19,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 4
+},header)
 
-New("TextLabel", {
-    Size = UDim2.new(1,-100,0,20),
-    Position = UDim2.fromOffset(15,40),
+create("TextLabel",{
+    Size = UDim2.new(1,-100,0,18),
+    Position = UDim2.fromOffset(12,36),
     BackgroundTransparency = 1,
-    Text = "PET SIMULATOR 99 | V6",
-    TextColor3 = Color3.fromRGB(200,180,255),
+    Text = "PS99 EDITION | V6.1",
+    TextColor3 = Color3.fromRGB(205,185,255),
     Font = Enum.Font.GothamBold,
     TextSize = 11,
-    TextXAlignment = Enum.TextXAlignment.Left
-},Header)
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 4
+},header)
 
-local Close = New("TextButton", {
-    Size = UDim2.fromOffset(35,35),
-    Position = UDim2.new(1,-45,0,15),
-    BackgroundColor3 = Colors.Red,
+local close = create("TextButton",{
+    Size = UDim2.fromOffset(34,34),
+    Position = UDim2.new(1,-43,0,13),
+    BackgroundColor3 = Color3.fromRGB(245,70,90),
     Text = "X",
-    TextColor3 = Colors.White,
+    TextColor3 = white,
     Font = Enum.Font.GothamBlack,
-    TextSize = 18
-},Header)
+    TextSize = 17,
+    ZIndex = 5
+},header)
+corner(close,9)
 
-Round(Close,10)
-
--- DRAG
+-- MOBILE DRAG
 do
     local dragging = false
-    local startPos, origin
+    local dragStart, startPosition
 
-    Connect(Header.InputBegan,function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+    connect(header.InputBegan,function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
-            startPos = input.Position
-            origin = Main.Position
+            dragStart = input.Position
+            startPosition = main.Position
         end
     end)
 
-    Connect(UIS.InputChanged,function(input)
+    connect(UIS.InputChanged,function(input)
         if dragging and (
-            input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch
+            input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseMovement
         ) then
-            local d = input.Position-startPos
-            Main.Position = UDim2.new(
-                origin.X.Scale,origin.X.Offset+d.X,
-                origin.Y.Scale,origin.Y.Offset+d.Y
+            local delta = input.Position-dragStart
+            main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset+delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset+delta.Y
             )
         end
     end)
 
-    Connect(UIS.InputEnded,function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+    connect(UIS.InputEnded,function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = false
         end
     end)
 end
 
--- HIDDEN BUTTON
-local Float = New("TextButton", {
-    Size = UDim2.fromOffset(58,58),
+-- FLOATING BUTTON
+local floating = create("TextButton",{
+    Size = UDim2.fromOffset(55,55),
     Position = UDim2.new(0,15,.5,0),
-    BackgroundColor3 = Colors.Purple,
+    BackgroundColor3 = purple,
     Text = "HN",
-    TextColor3 = Colors.White,
+    TextColor3 = white,
     Font = Enum.Font.GothamBlack,
-    TextSize = 22,
-    Visible = false
+    TextSize = 20,
+    Visible = false,
+    ZIndex = 10
 },GUI)
+corner(floating,30)
 
-Round(Float,30)
-
-Connect(Close.Activated,function()
-    Main.Visible = false
-    Float.Visible = true
+connect(close.Activated,function()
+    main.Visible = false
+    floating.Visible = true
 end)
 
-Connect(Float.Activated,function()
-    Main.Visible = true
-    Float.Visible = false
+connect(floating.Activated,function()
+    main.Visible = true
+    floating.Visible = false
 end)
 
--- TAB BAR
-local TabBar = New("Frame", {
-    Size = UDim2.new(1,-20,0,45),
-    Position = UDim2.fromOffset(10,78),
+-- TABS
+local tabbar = create("Frame",{
+    Size = UDim2.new(1,-16,0,42),
+    Position = UDim2.fromOffset(8,70),
     BackgroundTransparency = 1
-},Main)
+},main)
 
-local Content = New("Frame", {
-    Size = UDim2.new(1,-20,1,-145),
-    Position = UDim2.fromOffset(10,133),
+local content = create("Frame",{
+    Size = UDim2.new(1,-16,1,-125),
+    Position = UDim2.fromOffset(8,120),
     BackgroundTransparency = 1,
     ClipsDescendants = true
-},Main)
+},main)
 
-local Pages = {}
+local pages = {}
 
-local function CreatePage(name)
-    local page = New("ScrollingFrame", {
+local function newPage(name)
+    local p = create("ScrollingFrame",{
         Size = UDim2.fromScale(1,1),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 4,
-        ScrollBarImageColor3 = Colors.Purple,
+        ScrollBarImageColor3 = purple,
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         CanvasSize = UDim2.new(0,0,0,0),
         Visible = false
-    },Content)
+    },content)
 
-    New("UIListLayout", {
-        Padding = UDim.new(0,12),
+    create("UIListLayout",{
+        Padding = UDim.new(0,9),
         SortOrder = Enum.SortOrder.LayoutOrder
-    },page)
+    },p)
 
-    Pages[name] = page
-    return page
+    pages[name] = p
+    return p
 end
 
-local function SelectPage(name)
-    for n,p in pairs(Pages) do
+local function selectPage(name)
+    for n,p in pairs(pages) do
         p.Visible = n == name
     end
 end
 
-local function CreateTab(name,x)
-    local b = New("TextButton", {
-        Size = UDim2.fromOffset(90,38),
-        Position = UDim2.fromOffset(x,3),
-        BackgroundColor3 = Colors.Panel,
+local function tab(name,x)
+    local b = create("TextButton",{
+        Size = UDim2.fromOffset(78,36),
+        Position = UDim2.fromOffset(x,2),
+        BackgroundColor3 = panel,
         Text = name,
-        TextColor3 = Colors.White,
+        TextColor3 = white,
         Font = Enum.Font.GothamBold,
-        TextSize = 13
-    },TabBar)
-
-    Round(b,9)
-
-    Connect(b.Activated,function()
-        SelectPage(name)
+        TextSize = 12
+    },tabbar)
+    corner(b,8)
+    connect(b.Activated,function()
+        selectPage(name)
     end)
 end
 
-CreateTab("PET",0)
-CreateTab("TAP",100)
-CreateTab("AFK",200)
-CreateTab("INFO",300)
+tab("PET",0)
+tab("TAP",85)
+tab("AFK",170)
+tab("INFO",255)
 
-local PetPage = CreatePage("PET")
-local TapPage = CreatePage("TAP")
-local AFKPage = CreatePage("AFK")
-local InfoPage = CreatePage("INFO")
+local pet = newPage("PET")
+local tap = newPage("TAP")
+local afk = newPage("AFK")
+local info = newPage("INFO")
 
 -- CARD
-local function Card(parent,height)
-    local f = New("Frame",{
-        Size = UDim2.new(1,-5,0,height),
-        BackgroundColor3 = Colors.Panel,
+local function card(parent,title,description)
+    local f = create("Frame",{
+        Size = UDim2.new(1,-5,0,85),
+        BackgroundColor3 = panel,
         BorderSizePixel = 0
     },parent)
+    corner(f,10)
 
-    Round(f,12)
+    create("TextLabel",{
+        Size = UDim2.new(1,-15,0,28),
+        Position = UDim2.fromOffset(10,8),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = white,
+        Font = Enum.Font.GothamBold,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },f)
+
+    create("TextLabel",{
+        Size = UDim2.new(1,-15,0,20),
+        Position = UDim2.fromOffset(10,39),
+        BackgroundTransparency = 1,
+        Text = description,
+        TextColor3 = Color3.fromRGB(170,160,200),
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },f)
+
     return f
 end
 
-local function Label(parent,text,y,size,color)
-    return New("TextLabel",{
-        Size = UDim2.new(1,-25,0,26),
-        Position = UDim2.fromOffset(12,y),
-        BackgroundTransparency = 1,
-        Text = text,
-        TextColor3 = color or Colors.White,
-        Font = Enum.Font.GothamBold,
-        TextSize = size or 14,
-        TextXAlignment = Enum.TextXAlignment.Left
-    },parent)
-end
-
--- PET SPEED
-local SpeedCard = Card(PetPage,170)
-
-Label(SpeedCard,"PET SPEED CONTROLLER",10,16)
-Label(SpeedCard,"Display / Configuration",40,11,Colors.Gray)
-
-local SpeedValue = Label(
-    SpeedCard,
-    "Speed: "..State.PetSpeed.."%",
-    68,17,Colors.Green
-)
-
-local SpeedBox = New("TextBox",{
-    Size = UDim2.fromOffset(100,35),
-    Position = UDim2.fromOffset(12,108),
-    BackgroundColor3 = Colors.Background,
-    Text = tostring(State.PetSpeed),
-    TextColor3 = Colors.White,
+-- PET SPEED CONFIGURATION
+local speedCard = card(pet,"PET SPEED MONITOR","Local configuration only")
+local speedBox = create("TextBox",{
+    Size = UDim2.fromOffset(100,30),
+    Position = UDim2.new(1,-112,0,43),
+    BackgroundColor3 = dark,
+    Text = "75",
+    TextColor3 = green,
     Font = Enum.Font.GothamBold,
     TextSize = 16,
     ClearTextOnFocus = false
-},SpeedCard)
+},speedCard)
+corner(speedBox,7)
 
-Round(SpeedBox,8)
+local speedStatus = create("TextLabel",{
+    Size = UDim2.new(1,-15,0,20),
+    Position = UDim2.fromOffset(10,61),
+    BackgroundTransparency = 1,
+    Text = "Configured: 75%",
+    TextColor3 = green,
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left
+},speedCard)
 
-local ApplySpeed = New("TextButton",{
-    Size = UDim2.fromOffset(105,35),
-    Position = UDim2.fromOffset(125,108),
-    BackgroundColor3 = Colors.Purple,
-    Text = "APPLY",
-    TextColor3 = Colors.White,
-    Font = Enum.Font.GothamBold,
-    TextSize = 13
-},SpeedCard)
-
-Round(ApplySpeed,8)
-
-Connect(ApplySpeed.Activated,function()
-    local value = tonumber(SpeedBox.Text)
-
+connect(speedBox.FocusLost,function()
+    local value = tonumber(speedBox.Text)
     if value and value >= 1 and value <= 100000 then
-        State.PetSpeed = math.floor(value)
-        SpeedValue.Text = "Speed: "..State.PetSpeed.."%"
+        speedStatus.Text = "Configured: "..math.floor(value).."%"
     else
-        SpeedValue.Text = "Invalid speed value"
+        speedBox.Text = "75"
+        speedStatus.Text = "Invalid value"
     end
 end)
 
 -- MULTIPLE TAP
-local TapCard = Card(TapPage,160)
+local tapCard = card(tap,"MULTIPLE TAP","Choose configuration")
+local tapButton = create("TextButton",{
+    Size = UDim2.fromOffset(110,34),
+    Position = UDim2.new(1,-122,0,43),
+    BackgroundColor3 = purple,
+    Text = "1x",
+    TextColor3 = white,
+    Font = Enum.Font.GothamBold,
+    TextSize = 14
+},tapCard)
+corner(tapButton,8)
 
-Label(TapCard,"MULTIPLE TAP CONFIGURATION",10,15)
-Label(TapCard,"Choose tap count",42,12,Colors.Gray)
+local tapOptions = {1,2,5,10}
+local tapIndex = 1
 
-local TapValue = Label(TapCard,"Current: 1x",75,17,Colors.Green)
+connect(tapButton.Activated,function()
+    tapIndex = tapIndex % #tapOptions + 1
+    tapButton.Text = tapOptions[tapIndex].."x"
+end)
 
-local TapButton = New("TextButton",{
-    Size = UDim2.fromOffset(130,40),
-    Position = UDim2.fromOffset(12,105),
-    BackgroundColor3 = Colors.Purple,
-    Text = "CHANGE TAP",
-    TextColor3 = Colors.White,
+-- AFK WARNING
+local afkCard = card(afk,"AFK MONITOR","Activity warning")
+local afkStatus = create("TextLabel",{
+    Size = UDim2.new(1,-15,0,22),
+    Position = UDim2.fromOffset(10,58),
+    BackgroundTransparency = 1,
+    Text = "Status: ACTIVE",
+    TextColor3 = green,
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left
+},afkCard)
+
+local afkEnabled = false
+local lastInput = os.clock()
+
+local afkButton = create("TextButton",{
+    Size = UDim2.fromOffset(110,30),
+    Position = UDim2.new(1,-122,0,43),
+    BackgroundColor3 = purple,
+    Text = "OFF",
+    TextColor3 = white,
     Font = Enum.Font.GothamBold,
     TextSize = 13
-},TapCard)
+},afkCard)
+corner(afkButton,8)
 
-Round(TapButton,9)
-
-Connect(TapButton.Activated,function()
-    local options = {1,2,5,10}
-    local current = 1
-
-    for i,v in ipairs(options) do
-        if v == State.TapCount then
-            current = i
-        end
-    end
-
-    current = current % #options + 1
-    State.TapCount = options[current]
-    TapValue.Text = "Current: "..State.TapCount.."x"
+connect(afkButton.Activated,function()
+    afkEnabled = not afkEnabled
+    afkButton.Text = afkEnabled and "ON" or "OFF"
 end)
 
--- AFK MONITOR
-local AFKCard = Card(AFKPage,145)
-
-Label(AFKCard,"AFK ACTIVITY MONITOR",10,15)
-
-local AFKStatus = Label(AFKCard,"Status: ACTIVE",48,16,Colors.Green)
-local AFKTime = Label(AFKCard,"Inactive: 0 seconds",80,13,Colors.Gray)
-
-local AFKButton = New("TextButton",{
-    Size = UDim2.fromOffset(140,35),
-    Position = UDim2.fromOffset(12,103),
-    BackgroundColor3 = Colors.Purple,
-    Text = "ENABLE WARNING",
-    TextColor3 = Colors.White,
-    Font = Enum.Font.GothamBold,
-    TextSize = 12
-},AFKCard)
-
-Round(AFKButton,8)
-
-Connect(AFKButton.Activated,function()
-    State.AFKWarning = not State.AFKWarning
-    AFKButton.Text = State.AFKWarning and "WARNING ON" or "WARNING OFF"
-end)
-
-Connect(UIS.InputBegan,function(input)
-    if input.UserInputType ~= Enum.UserInputType.MouseMovement then
-        State.LastInput = os.clock()
-    end
+connect(UIS.InputBegan,function()
+    lastInput = os.clock()
 end)
 
 -- INFO
-local InfoCard = Card(InfoPage,120)
+card(info,"PLAYER","@"..player.Name)
+card(info,"GAME","Pet Simulator 99")
+card(info,"VERSION","HoangNamCuToHub v6.1")
 
-Label(InfoCard,"SCRIPT INFORMATION",10,16)
-Label(InfoCard,"Player: "..player.Name,43,12)
-Label(InfoCard,"Game: Pet Simulator 99",70,12)
-Label(InfoCard,"Version: v6",95,12,Colors.Green)
-
-local StopButton = New("TextButton",{
-    Size = UDim2.new(1,-5,0,48),
-    BackgroundColor3 = Colors.Red,
+local stop = create("TextButton",{
+    Size = UDim2.new(1,-5,0,44),
+    BackgroundColor3 = Colors and Colors.Red or Color3.fromRGB(235,60,80),
     Text = "STOP SCRIPT",
-    TextColor3 = Colors.White,
+    TextColor3 = white,
     Font = Enum.Font.GothamBlack,
-    TextSize = 16
-},InfoPage)
+    TextSize = 15
+},info)
+corner(stop,9)
 
-Round(StopButton,10)
+connect(stop.Activated,cleanup)
 
-Connect(StopButton.Activated,Cleanup)
+-- LIVE UPDATE
+connect(RunService.Heartbeat,function()
+    if not running then return end
 
--- LIVE STATUS
-local Footer = New("TextLabel",{
-    Size = UDim2.new(1,-20,0,25),
-    Position = UDim2.new(0,10,1,-29),
-    BackgroundTransparency = 1,
-    Text = "HN HUB V6 | READY",
-    TextColor3 = Colors.Green,
-    Font = Enum.Font.GothamBold,
-    TextSize = 11
-},Main)
-
-Connect(RunService.Heartbeat,function()
-    if not State.Running then return end
-
-    local inactive = math.floor(os.clock()-State.LastInput)
-
-    if State.AFKWarning then
-        AFKTime.Text = "Inactive: "..inactive.." seconds"
-
-        if inactive >= 60 then
-            AFKStatus.Text = "Status: INACTIVE"
-            AFKStatus.TextColor3 = Color3.fromRGB(255,170,50)
+    if afkEnabled then
+        local elapsed = math.floor(os.clock()-lastInput)
+        if elapsed >= 60 then
+            afkStatus.Text = "WARNING: INACTIVE "..elapsed.."s"
+            afkStatus.TextColor3 = Color3.fromRGB(255,175,60)
         else
-            AFKStatus.Text = "Status: ACTIVE"
-            AFKStatus.TextColor3 = Colors.Green
+            afkStatus.Text = "Status: ACTIVE"
+            afkStatus.TextColor3 = green
         end
     end
 end)
 
+selectPage("PET")
+
+print("HoangNamCuToHub v6.1 loaded")
